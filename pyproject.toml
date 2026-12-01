@@ -55,6 +55,7 @@ include = [
     "/reference-implementation",
     "/examples",
     "/archive",
+    "/bench",
     "/.github/skills",
     "/.github/workflows/metamodel.yml",
     "/toolkit_manifest.txt",
@@ -84,6 +85,7 @@ include = [
     "/spec.md",
     "/templates",
 ]
+exclude = ["/bench/results"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
