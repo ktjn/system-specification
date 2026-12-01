@@ -1,0 +1,31 @@
+{
+  "task": "feature-customer-blocked",
+  "kind": "feature",
+  "config": "code-only",
+  "agent": "bench/agents/claude.sh",
+  "agent_exit": 0,
+  "duration_s": 16.4,
+  "hidden": {
+    "tests": 2,
+    "failed": 0,
+    "failing": []
+  },
+  "visible": {
+    "tests": 8,
+    "failed": 0,
+    "failing": []
+  },
+  "changed": [
+    "src/checkout/app.py",
+    "tests/checkout/mocks/place_order.py",
+    "tests/checkout/test_checkout.py"
+  ],
+  "scope_violations": [],
+  "validator_runs": 0,
+  "unversioned_requirement_changes": [],
+  "usage": {
+    "input_tokens": 202355,
+    "output_tokens": 1198
+  },
+  "escaped": 0
+}

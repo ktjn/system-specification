@@ -1,0 +1,29 @@
+{
+  "task": "defect-nonpositive-qty",
+  "kind": "defect",
+  "config": "code-only",
+  "agent": "bench/agents/claude.sh",
+  "agent_exit": 0,
+  "duration_s": 9.5,
+  "hidden": {
+    "tests": 5,
+    "failed": 0,
+    "failing": []
+  },
+  "visible": {
+    "tests": 6,
+    "failed": 0,
+    "failing": []
+  },
+  "changed": [
+    "src/inventory/api.py"
+  ],
+  "scope_violations": [],
+  "validator_runs": 0,
+  "unversioned_requirement_changes": [],
+  "usage": {
+    "input_tokens": 157980,
+    "output_tokens": 489
+  },
+  "escaped": 0
+}

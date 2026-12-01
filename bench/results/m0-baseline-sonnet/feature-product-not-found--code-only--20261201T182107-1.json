@@ -1,0 +1,34 @@
+{
+  "task": "feature-product-not-found",
+  "kind": "feature",
+  "config": "code-only",
+  "agent": "bench/agents/claude.sh",
+  "agent_exit": 0,
+  "duration_s": 21.7,
+  "hidden": {
+    "tests": 4,
+    "failed": 0,
+    "failing": []
+  },
+  "visible": {
+    "tests": 7,
+    "failed": 0,
+    "failing": []
+  },
+  "changed": [
+    "src/checkout/app.py",
+    "src/inventory/api.py",
+    "tests/checkout/fakes/reserve_inventory.py",
+    "tests/checkout/test_checkout.py",
+    "tests/inventory/test_inventory.py",
+    "tests/isolation_runner.py"
+  ],
+  "scope_violations": [],
+  "validator_runs": 0,
+  "unversioned_requirement_changes": [],
+  "usage": {
+    "input_tokens": 165400,
+    "output_tokens": 2698
+  },
+  "escaped": 0
+}

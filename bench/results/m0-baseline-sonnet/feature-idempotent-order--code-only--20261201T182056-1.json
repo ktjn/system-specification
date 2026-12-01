@@ -1,0 +1,31 @@
+{
+  "task": "feature-idempotent-order",
+  "kind": "feature",
+  "config": "code-only",
+  "agent": "bench/agents/claude.sh",
+  "agent_exit": 0,
+  "duration_s": 16.5,
+  "hidden": {
+    "tests": 3,
+    "failed": 0,
+    "failing": []
+  },
+  "visible": {
+    "tests": 8,
+    "failed": 0,
+    "failing": []
+  },
+  "changed": [
+    "src/checkout/app.py",
+    "tests/checkout/mocks/place_order.py",
+    "tests/checkout/test_checkout.py"
+  ],
+  "scope_violations": [],
+  "validator_runs": 0,
+  "unversioned_requirement_changes": [],
+  "usage": {
+    "input_tokens": 160711,
+    "output_tokens": 1524
+  },
+  "escaped": 0
+}
