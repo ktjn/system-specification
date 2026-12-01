@@ -3,8 +3,8 @@
   "kind": "replacement",
   "config": "docs",
   "agent": "bench/agents/claude.sh",
-  "agent_exit": 1,
-  "duration_s": 46.2,
+  "agent_exit": 0,
+  "duration_s": 49.0,
   "hidden": {
     "tests": 6,
     "failed": 0,
@@ -22,5 +22,9 @@
   "validator_runs": 1,
   "unversioned_requirement_changes": [],
   "spec_valid": true,
+  "usage": {
+    "input_tokens": 306817,
+    "output_tokens": 1395
+  },
   "escaped": 0
 }

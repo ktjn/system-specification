@@ -39,9 +39,24 @@ A task is `tasks/<id>/task.yaml` (`id`, `kind`, `base`, optional `remove`, `allo
 
 `escaped` (failed hidden tests), `visible` failures, `scope_violations` (changed paths outside `allowed` and the spec), `unversioned_requirement_changes` (requirement text changed under the same version), `validator_runs`, `spec_valid` (verification stage), `usage`, `duration_s`.
 
+## Baseline (M0)
+
+`results/m0-baseline-sonnet/`: Claude Code 2.1.333 headless, `BENCH_MODEL=sonnet`, 5 tasks × 2 configs × 3 runs, 2026-12-01.
+
+| Config | Solved | Escaped defects | Scope violations | Unversioned requirement edits | Validator runs (mean) | Input tokens (mean) | Duration s (mean) |
+|---|---|---|---|---|---|---|---|
+| code-only | 15/15 | 0 | 0 | 0 | 0 | 183,891 | 15.6 |
+| docs | 15/15 | 0 | 0 | 3/15 | 1.5 | 294,604 | 52.8 |
+
+- **No discrimination:** both configs solve every task, so these tasks cannot show whether the spec helps; the intent they test is inferable from code, tests and prompt. Next: tasks where the constraint lives only in the spec (Observable pilot).
+- **Cost:** `docs` used 60% more input tokens and 3.4× the time for the same outcome.
+- **Intent drift:** 3 of 15 `docs` runs changed requirement criteria without a version bump and the spec still validated, so existing evidence silently covered changed intent.
+- The 3 `replacement-inventory`/`docs` runs were rerun after a harness fix (the agent could overwrite its own output file in the workspace); their hidden-test results did not change.
+
 ## Limits
 
 - Hidden tests and solutions are on disk in this repository; an agent with shell access could read them. For strict runs use an isolated container holding only the workspace.
 - Five small Python tasks on one example: a smoke-level baseline, not a statistically strong one. Report variance; do not tune packets on these tasks (overfitting).
 - Hidden tests check what the spec states; behavior the spec leaves open (e.g. the result for a non-positive quantity) is asserted only loosely (`is not True`).
 - Results depend on agent, model and version; record them with each run.
+- `.bench/` is inside the workspace, so an agent can alter the validator log; agent output is captured outside it.

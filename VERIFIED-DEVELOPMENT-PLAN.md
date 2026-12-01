@@ -47,6 +47,8 @@ Tasks:
 
 Deliverables: `bench/` harness and task set, `examples/replacement-pilot/README.md`, decision log, gap register. Public records follow [giving feedback](README.md#giving-feedback).
 
+**Status:** harness, five example tasks and a first baseline delivered ([`bench/`](bench/README.md#baseline-m0)): no discrimination between `code-only` and `docs`, `docs` 60% more input tokens, 3/15 runs edited requirements without a version bump. Observable tasks pending.
+
 **Gate M0:** Benchmark reproduces baseline numbers within stated variance; acceptance authority recorded; no critical ambiguity disguised as an accepted requirement.
 
 ## M1 — Trusted evidence and per-requirement mutation score (P0)

@@ -118,11 +118,12 @@ def run(task: dict, config: str, agent: str, timeout: int, keep: bool) -> dict:
         cmd = agent.split()
         if Path(cmd[0]).exists(): cmd[0] = str(Path(cmd[0]).resolve())
         p = subprocess.run([*cmd, str(ws / "TASK.md")], cwd=ws, env=env, capture_output=True, text=True, timeout=timeout)
-        status = p.returncode
+        status, tail = p.returncode, (p.stdout + p.stderr)[-2000:]
     except subprocess.TimeoutExpired:
-        status = "timeout"
+        status, tail = "timeout", ""
     r = {"task": task["id"], "kind": task["kind"], "config": config, "agent": agent, "agent_exit": status,
          "duration_s": round(time.monotonic() - t, 1), **grade(ws, task)}
+    if status != 0: r["agent_output_tail"] = tail
     r["escaped"] = r["hidden"]["failed"] if r["hidden"]["tests"] else None
     if keep: r["workspace"] = str(ws)
     else: shutil.rmtree(ws.parent, ignore_errors=True)
