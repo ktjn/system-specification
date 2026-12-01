@@ -20,7 +20,7 @@ def test_hidden_tests_discriminate(tid, config, tmp_path):
     assert not (ws / "system-spec" / "bench").exists()
     base = bench.grade(ws, task)
     assert base["hidden"]["failed"] > 0 and base["changed"] == [] and base["scope_violations"] == []
-    shutil.copytree(task["dir"] / "solution", ws, dirs_exist_ok=True)
+    shutil.copytree(task["dir"] / "solution", ws, dirs_exist_ok=True, copy_function=shutil.copy)
     solved = bench.grade(ws, task)
     assert solved["hidden"]["tests"] > 0 and solved["hidden"]["failed"] == 0, solved["hidden"]
     assert solved["visible"]["failed"] == 0, solved["visible"]
@@ -55,6 +55,14 @@ def test_unversioned_requirement_edit_is_reported(tmp_path):
 def test_reserved_and_unknown_configs_refused(tmp_path):
     with pytest.raises(SystemExit, match="M2"): bench.prepare(TASKS["defect-nonpositive-qty"], "packet", tmp_path / "a")
     with pytest.raises(SystemExit, match="unknown"): bench.prepare(TASKS["defect-nonpositive-qty"], "nope", tmp_path / "b")
+
+
+def test_cargo_style_results_and_build_failures_are_counted(tmp_path):
+    task = {**bench.DEFAULTS, "id": "t"}
+    ok = ["sh", "-c", "echo 'test a ... FAILED'; echo 'test result: FAILED. 2 passed; 1 failed; 0 ignored'; echo 'test result: ok. 3 passed; 0 failed'; exit 101"]
+    assert bench.run_tests(task, tmp_path, ok, tmp_path / "x.xml", "") == {"tests": 6, "failed": 1, "failing": ["a"]}
+    broken = bench.run_tests(task, tmp_path, ["sh", "-c", "echo 'error[E0425]'; exit 101"], tmp_path / "x.xml", "")
+    assert broken["tests"] == 0 and broken["failed"] == 1 and broken["error"] == "exit 101"
 
 
 def test_cli_list():

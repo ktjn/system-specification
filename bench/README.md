@@ -25,7 +25,22 @@ python bench/bench.py summarize bench/results/<name>
 
 ## Tasks
 
-A task is `tasks/<id>/task.yaml` (`id`, `kind`, `base`, optional `remove`, `allowed` path globs, `prompt`), `hidden/` acceptance tests copied in only after the agent finishes, and `solution/`, a reference overlay. Prompts fix the interface; the behavior the hidden tests check comes from the spec's contract (preconditions, invariants, failure modes, `idempotent`), so the `docs` config can carry intent the `code-only` one must infer. `tests/test_bench.py` checks that every task's hidden tests fail on the base and pass with the solution, in both configs.
+A task is `<tasks>/<id>/task.yaml`, `hidden/` acceptance tests copied in only after the agent finishes (and after the visible tests ran), `solution/`, a reference overlay, and optional `overlay/`, applied to the copied base to seed the task. Prompts fix the interface; the behavior the hidden tests check comes from the spec's contract (preconditions, invariants, failure modes, `idempotent`), so the `docs` config can carry intent the `code-only` one must infer. `tests/test_bench.py` checks that every task's hidden tests fail on the base and pass with the solution, in both configs.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `id`, `kind`, `prompt`, `allowed` | required | name; `defect`/`feature`/`replacement`; task text; path globs the change may touch (plus `spec_globs`) |
+| `base` | required | directory under `--project` copied as the workspace (tracked files only when it is a git work tree) |
+| `exclude`, `remove` | `[]` | globs not copied; files deleted after copying |
+| `code_only_remove` | `spec.yaml`, `spec`, `README.md` | removed in `code-only` |
+| `toolkit` | `copy` | `copy` puts the toolkit docs in `system-spec/` for `docs`; `present` when the project vendors it |
+| `instructions` | `generate` | `generate` writes `AGENTS.md`/`CLAUDE.md`; `project` keeps the project's own in `docs` (`code-only` always gets a minimal one) |
+| `test_hint` | `python -m pytest -q` | test command named in generated instructions |
+| `hidden_to`, `hidden_cmd`, `visible_cmd` | `.bench/hidden`, pytest | where hidden tests go and the commands (`{python}`, `{xml}`, `{hidden}`, `{ws}`, `{cache}`); counts come from JUnit or cargo's `test result:` lines, and a failing run with no counts (e.g. a build error) is one failure |
+| `spec`, `spec_globs` | `spec.yaml`, `spec.yaml` + `spec/*.yaml` | validated spec; files compared for unversioned requirement edits |
+| `env` | `{}` | extra environment, e.g. `CARGO_TARGET_DIR: "{cache}/target"` (`BENCH_CACHE`, default `~/.cache/system-spec-bench`) |
+
+Tasks of another project live in that project; run them with `--tasks <project>/bench/tasks --project <project>`.
 
 | Task | Kind | Spec intent checked |
 |---|---|---|

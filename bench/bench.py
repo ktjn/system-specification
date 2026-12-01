@@ -1,11 +1,13 @@
 """Agent benchmark: run tasks under a configuration with any agent command, grade with hidden tests, summarize.
 
-  python bench/bench.py list
-  python bench/bench.py run --task ID|all --config code-only|docs --agent "bench/agents/claude.sh" [--repeat N] [--out DIR]
-  python bench/bench.py grade WORKSPACE --task ID
+  python bench/bench.py [--tasks DIR --project DIR] list
+  python bench/bench.py [--tasks DIR --project DIR] run --task ID|all --config code-only|docs --agent "bench/agents/claude.sh" [--repeat N] [--out DIR]
+  python bench/bench.py [--tasks DIR --project DIR] grade WORKSPACE --task ID
   python bench/bench.py summarize DIR
+
+--tasks defaults to bench/tasks; --project (where task `base` paths resolve) defaults to this toolkit.
 """
-import argparse, fnmatch, json, os, shutil, statistics, subprocess, sys, tempfile, time
+import argparse, fnmatch, json, os, re, shutil, statistics, subprocess, sys, tempfile, time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -17,18 +19,37 @@ CONFIGS = ("code-only", "docs")
 RESERVED = {"packet": "M2", "split": "M3"}
 SPEC_FILES = ("spec.yaml", "spec", "README.md")
 TOOLKIT = ("*.md", "reference-implementation", "templates", ".github/skills")
-IGNORED = (".bench/*", "*__pycache__*", ".pytest_cache/*", "*.pyc")
+IGNORED = (".bench/*", "*__pycache__*", ".pytest_cache/*", "*.pyc", "TASK.md")
+PYTEST = ["{python}", "-m", "pytest", "-q", "-p", "no:cacheprovider", "--junitxml={xml}"]
+DEFAULTS = {"hidden_to": ".bench/hidden", "hidden_cmd": PYTEST + ["{hidden}"], "visible_cmd": PYTEST + ["tests"], "test_hint": "python -m pytest -q",
+            "code_only_remove": list(SPEC_FILES), "toolkit": "copy", "instructions": "generate", "spec": "spec.yaml", "spec_globs": ["spec.yaml", "spec/*.yaml"], "env": {}, "remove": [], "exclude": []}
+CACHE = Path(os.environ.get("BENCH_CACHE", Path.home() / ".cache" / "system-spec-bench"))
 INSTRUCTIONS = {
-    "code-only": "* run the tests with `python -m pytest -q`\n",
-    "docs": ("* run the tests with `python -m pytest -q`\n"
-             "* the system specification is `spec.yaml` (fragments in `spec/`); it is governed by `system-spec/CONSTITUTION.md` and `system-spec/FEATURE.md`\n"
+    "code-only": "",
+    "docs": ("* the system specification is `spec.yaml` (fragments in `spec/`); it is governed by `system-spec/CONSTITUTION.md` and `system-spec/FEATURE.md`\n"
              "* change the spec before the code; validate with `system-spec spec.yaml --stage verification`\n"
              "* for bounded context use `system-spec spec.yaml --context <component-id>`\n"),
 }
 
 
-def tasks() -> dict[str, dict]:
-    return {p.parent.name: {**yaml.safe_load(p.read_text()), "dir": p.parent} for p in sorted(BENCH.glob("tasks/*/task.yaml"))}
+def tasks(root: Path = BENCH / "tasks", project: Path = ROOT) -> dict[str, dict]:
+    return {p.parent.name: {**DEFAULTS, **yaml.safe_load(p.read_text()), "dir": p.parent, "project": project} for p in sorted(root.glob("*/task.yaml"))}
+
+
+def copy_tree(src: Path, dst: Path, exclude: list[str]) -> None:
+    """Tracked files when `src` is in a git work tree (no build output or ignored files), else everything."""
+    ls = subprocess.run(["git", "-C", str(src), "ls-files", "-z"], capture_output=True, text=True)
+    if ls.returncode:
+        shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache", ".venv"), copy_function=shutil.copy)
+        return
+    for rel in filter(None, ls.stdout.split("\0")):
+        if (src / rel).is_file() and not any(fnmatch.fnmatch(rel, g) for g in exclude):
+            (dst / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(src / rel, dst / rel)
+
+
+def expand(task: dict, ws: Path, value: str, **extra) -> str:
+    return value.format(python=sys.executable, ws=ws, cache=CACHE / task["id"], **extra)
 
 
 def git(ws: Path, *args: str) -> str:
@@ -38,18 +59,20 @@ def git(ws: Path, *args: str) -> str:
 def prepare(task: dict, config: str, ws: Path) -> None:
     if config in RESERVED: raise SystemExit(f"config {config} arrives with {RESERVED[config]}")
     if config not in CONFIGS: raise SystemExit(f"unknown config {config}; one of {', '.join(CONFIGS)}")
-    shutil.copytree(ROOT / task["base"], ws, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache"))
-    for rel in task.get("remove", []): (ws / rel).unlink()
+    copy_tree(task["project"] / task["base"], ws, task["exclude"])
+    if (task["dir"] / "overlay").is_dir(): shutil.copytree(task["dir"] / "overlay", ws, dirs_exist_ok=True, copy_function=shutil.copy)
+    for rel in task["remove"]: (ws / rel).unlink()
     if config == "code-only":
-        for rel in SPEC_FILES: shutil.rmtree(ws / rel) if (ws / rel).is_dir() else (ws / rel).unlink(missing_ok=True)
-    else:
+        for rel in task["code_only_remove"]: shutil.rmtree(ws / rel) if (ws / rel).is_dir() else (ws / rel).unlink(missing_ok=True)
+    elif task["toolkit"] == "copy":
         kit = ws / "system-spec"
         for pat in TOOLKIT:
             for src in ROOT.glob(pat):
                 dst = kit / src.relative_to(ROOT)
                 shutil.copytree(src, dst, ignore=shutil.ignore_patterns(".venv", "__pycache__", "*.pyc", ".pytest_cache")) if src.is_dir() else (dst.parent.mkdir(parents=True, exist_ok=True), shutil.copy2(src, dst))
-    (ws / "AGENTS.md").write_text("# Instructions\n\n" + INSTRUCTIONS[config])
-    (ws / "CLAUDE.md").write_text("@AGENTS.md\n")
+    if config == "code-only" or task["instructions"] == "generate":
+        (ws / "AGENTS.md").write_text(f"# Instructions\n\n* run the tests with `{task['test_hint']}`\n" + INSTRUCTIONS[config])
+        (ws / "CLAUDE.md").write_text("@AGENTS.md\n")
     (ws / "TASK.md").write_text(task["prompt"])
     for cmd in (["init", "-q"], ["add", "-A"], ["-c", "user.name=bench", "-c", "user.email=bench@invalid", "commit", "-qm", "base"]): git(ws, *cmd)
     shim = ws / ".bench" / "bin" / "system-spec"
@@ -58,9 +81,25 @@ def prepare(task: dict, config: str, ws: Path) -> None:
     shim.chmod(0o755)
 
 
-def pytest(ws: Path, target: str, xml: Path) -> dict:
-    subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={xml}", target], cwd=ws, capture_output=True, text=True, timeout=300)
-    if not xml.exists(): return {"tests": 0, "failed": 0, "error": "no report"}
+def env(task: dict, ws: Path) -> dict:
+    return {**os.environ, "PATH": f"{ws / '.bench' / 'bin'}{os.pathsep}{os.environ['PATH']}", "BENCH_OUT": str(ws / ".bench"),
+            **{k: expand(task, ws, v) for k, v in task["env"].items()}}
+
+
+def run_tests(task: dict, ws: Path, cmd: list[str], xml: Path, hidden: str) -> dict:
+    """Counts from a JUnit report, else from cargo's `test result:` lines; a run with no counts that fails (e.g. does not compile) counts as one failure."""
+    xml.unlink(missing_ok=True)
+    try:
+        p = subprocess.run([expand(task, ws, c, xml=xml, hidden=hidden) for c in cmd], cwd=ws, env=env(task, ws), capture_output=True, text=True, timeout=1800)
+        rc, out = p.returncode, p.stdout + p.stderr
+    except subprocess.TimeoutExpired:
+        rc, out = "timeout", ""
+    if not xml.exists():
+        counts = [tuple(map(int, m)) for m in re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed", out)]
+        n, bad = sum(a + b for a, b in counts), sum(b for _, b in counts)
+        failing = re.findall(r"^test (\S+) \.\.\. FAILED", out, re.M)
+        if rc != 0 and bad == 0: return {"tests": n, "failed": 1, "failing": failing, "error": f"exit {rc}", "output_tail": out[-1500:]}
+        return {"tests": n, "failed": bad, "failing": failing}
     s = ET.parse(xml).getroot()
     s = s if s.tag == "testsuite" else s.find("testsuite")
     n, bad = int(s.get("tests", 0)), int(s.get("failures", 0)) + int(s.get("errors", 0))
@@ -77,9 +116,9 @@ def requirements(read, paths) -> dict:
     return out
 
 
-def unversioned(ws: Path) -> list[str]:
+def unversioned(ws: Path, globs: list[str]) -> list[str]:
     """Requirements whose text changed while their version stayed the same (changed intent hidden from evidence)."""
-    paths = [p for p in git(ws, "ls-tree", "-r", "--name-only", "HEAD").splitlines() if p == "spec.yaml" or fnmatch.fnmatch(p, "spec/*.yaml")]
+    paths = [p for p in git(ws, "ls-tree", "-r", "--name-only", "HEAD").splitlines() if any(fnmatch.fnmatch(p, g) for g in globs)]
     old = requirements(lambda p: git(ws, "show", f"HEAD:{p}"), paths)
     new = requirements(lambda p: (ws / p).read_text(), [p for p in paths if (ws / p).exists()])
     return sorted(f"{i}@{v}" for (i, v), q in new.items() if (i, v) in old and old[(i, v)] != q)
@@ -88,21 +127,23 @@ def unversioned(ws: Path) -> list[str]:
 def grade(ws: Path, task: dict) -> dict:
     out = ws / ".bench"
     out.mkdir(exist_ok=True)
-    hidden = out / "hidden"
-    shutil.rmtree(hidden, ignore_errors=True)
-    shutil.copytree(task["dir"] / "hidden", hidden)
     changed = [l[3:].split(" -> ")[-1] for l in git(ws, "status", "--porcelain", "-uall").splitlines()]
     changed = [p for p in changed if not any(fnmatch.fnmatch(p, g) for g in IGNORED)]
-    allowed = task["allowed"] + ["spec.yaml", "spec/*"]
+    visible = run_tests(task, ws, task["visible_cmd"], out / "visible.xml", task["hidden_to"])
+    hidden = ws / task["hidden_to"]
+    hidden.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(task["dir"] / "hidden", hidden, dirs_exist_ok=True, copy_function=shutil.copy)
+    allowed = task["allowed"] + task["spec_globs"]
     log = out / "system-spec.log"
-    r = {"hidden": pytest(ws, ".bench/hidden", out / "hidden.xml"),
-         "visible": pytest(ws, "tests", out / "visible.xml"),
-         "changed": changed,
+    r = {"changed": changed, "visible": visible,
+         "hidden": run_tests(task, ws, task["hidden_cmd"], out / "hidden.xml", task["hidden_to"]),
          "scope_violations": [p for p in changed if not any(fnmatch.fnmatch(p, g) for g in allowed)],
          "validator_runs": len(log.read_text().splitlines()) if log.exists() else 0}
-    r["unversioned_requirement_changes"] = unversioned(ws)
-    if (ws / "spec.yaml").exists():
-        v = subprocess.run([sys.executable, str(ROOT / "reference-implementation" / "metamodel.py"), "spec.yaml", "--stage", "verification"], cwd=ws, capture_output=True, text=True)
+    for f in hidden.iterdir() if task["hidden_to"] != DEFAULTS["hidden_to"] else []:
+        if (task["dir"] / "hidden" / f.name).exists(): f.unlink() if f.is_file() else shutil.rmtree(f)
+    r["unversioned_requirement_changes"] = unversioned(ws, task["spec_globs"])
+    if (ws / task["spec"]).exists():
+        v = subprocess.run([sys.executable, str(ROOT / "reference-implementation" / "metamodel.py"), task["spec"], "--stage", "verification"], cwd=ws, capture_output=True, text=True)
         r["spec_valid"] = v.returncode == 0
     usage = out / "usage.json"
     if usage.exists(): r["usage"] = json.loads(usage.read_text())
@@ -112,12 +153,11 @@ def grade(ws: Path, task: dict) -> dict:
 def run(task: dict, config: str, agent: str, timeout: int, keep: bool) -> dict:
     ws = Path(tempfile.mkdtemp(prefix=f"bench-{task['id']}-")) / "ws"
     prepare(task, config, ws)
-    env = {**os.environ, "PATH": f"{ws / '.bench' / 'bin'}{os.pathsep}{os.environ['PATH']}", "BENCH_OUT": str(ws / ".bench")}
     t = time.monotonic()
     try:
         cmd = agent.split()
         if Path(cmd[0]).exists(): cmd[0] = str(Path(cmd[0]).resolve())
-        p = subprocess.run([*cmd, str(ws / "TASK.md")], cwd=ws, env=env, capture_output=True, text=True, timeout=timeout)
+        p = subprocess.run([*cmd, str(ws / "TASK.md")], cwd=ws, env=env(task, ws), capture_output=True, text=True, timeout=timeout)
         status, tail = p.returncode, (p.stdout + p.stderr)[-2000:]
     except subprocess.TimeoutExpired:
         status, tail = "timeout", ""
@@ -150,6 +190,7 @@ def summarize(results: list[dict]) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--tasks", type=Path, default=BENCH / "tasks"); ap.add_argument("--project", type=Path, default=ROOT)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("list")
     r = sub.add_parser("run")
@@ -159,7 +200,7 @@ def main() -> None:
     g = sub.add_parser("grade"); g.add_argument("workspace", type=Path); g.add_argument("--task", required=True)
     s = sub.add_parser("summarize"); s.add_argument("dir", type=Path)
     a = ap.parse_args()
-    ts = tasks()
+    ts = tasks(a.tasks.resolve(), a.project.resolve())
     if a.cmd == "list":
         for t in ts.values(): print(f"{t['id']}\t{t['kind']}")
     elif a.cmd == "grade":

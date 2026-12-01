@@ -6,6 +6,8 @@ Every entry ends with `Migrate:` — what an adopting project must do to upgrade
 
 ## Unreleased
 
+- Added: `bench.py --tasks DIR --project DIR` runs another project's tasks; tasks can seed code with `overlay/`, exclude paths, keep the project's own instructions and vendored toolkit, and grade with any command (cargo `test result:` lines counted; a build failure counts as a failure); visible tests run before hidden tests are copied in; copies get fresh modification times so incremental builds see seeded changes. Migrate: none
+
 - Fixed: `examples/components`: `ev-resilience` cited a test that did not exercise retry; checkout now retries a timed-out reservation (at most 3 attempts) with tests for both outcomes, and `req-resilience` is 1.1 with that criterion; `reserve-inventory` declares the `invalid_quantity` failure mode (422) for its `quantity_positive` precondition. Migrate: none
 
 - Added: `COMPAT-10`: `--compat` fails when a requirement's obligation (`target`, `statement`, `kind`, `category`, `mandatory`, `criteria`, `applies_to`) changes under the same version; found by the M0 benchmark, where 3 of 15 agent runs reworded criteria without a version bump. Migrate: projects running `--compat` bump the version of each reported requirement (and refresh its evidence)
