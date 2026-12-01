@@ -6,6 +6,8 @@ Every entry ends with `Migrate:` — what an adopting project must do to upgrade
 
 ## Unreleased
 
+- Added: `bench/` agent benchmark (M0): runner-agnostic harness (`bench.py run|grade|summarize|list`), Claude Code headless adapter, five tasks on `examples/components` with hidden acceptance tests and reference solutions, `code-only` and `docs` configurations; measures escaped defects, scope violations, unversioned requirement edits, validator runs, tokens and duration. Ships in the toolkit export; `bench/results/` does not. Migrate: none
+
 - Changed: verified-development roadmap reordered to measure first: benchmark and Observable baseline (M0), evidence derived from test reports and per-requirement mutation scores (M1), task-sized agent work packets, `explain` and a `spec.md`/generated tool-reference split (M2), then the replacement pilot with verifier-owned tests and N-version comparison; proposal only. Migrate: none
 
 - Changed: self-improvement now includes framework monitoring, measured baseline/alternative comparisons, evidence-based decisions and post-change review; agent instructions use the loop without changing metamodel semantics. Migrate: none

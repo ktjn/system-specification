@@ -1,0 +1,34 @@
+{
+  "task": "defect-nonpositive-qty",
+  "kind": "defect",
+  "config": "docs",
+  "agent": "bench/agents/claude.sh",
+  "agent_exit": 0,
+  "duration_s": 53.7,
+  "hidden": {
+    "tests": 5,
+    "failed": 0,
+    "failing": []
+  },
+  "visible": {
+    "tests": 7,
+    "failed": 0,
+    "failing": []
+  },
+  "changed": [
+    "spec/inventory.yaml",
+    "src/inventory/api.py",
+    "tests/inventory/test_inventory.py"
+  ],
+  "scope_violations": [],
+  "validator_runs": 1,
+  "unversioned_requirement_changes": [
+    "req-reserve-contract@1.0"
+  ],
+  "spec_valid": true,
+  "usage": {
+    "input_tokens": 245761,
+    "output_tokens": 1145
+  },
+  "escaped": 0
+}
