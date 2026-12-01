@@ -6,6 +6,8 @@ Every entry ends with `Migrate:` — what an adopting project must do to upgrade
 
 ## Unreleased
 
+- Changed: verified-development roadmap reordered to measure first: benchmark and Observable baseline (M0), evidence derived from test reports and per-requirement mutation scores (M1), task-sized agent work packets, `explain` and a `spec.md`/generated tool-reference split (M2), then the replacement pilot with verifier-owned tests and N-version comparison; proposal only. Migrate: none
+
 - Changed: self-improvement now includes framework monitoring, measured baseline/alternative comparisons, evidence-based decisions and post-change review; agent instructions use the loop without changing metamodel semantics. Migrate: none
 
 ## 0.17.5
