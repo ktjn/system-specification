@@ -245,6 +245,7 @@ Compatibility shall preserve existing consumers' obligations and guarantees:
 - Backward-compatible capability replacements shall not strengthen preconditions, weaken postconditions or remove required invariants.
 - Failure-mode changes shall be assessed for their effect on consumers.
 - Data-contract changes shall preserve field types, classifications and constraints required by consumers, or be handled as explicit breaking changes with a major version bump.
+- A requirement whose obligation (`target`, `statement`, `kind`, `category`, `mandatory`, `criteria`, `applies_to`) changes shall get a new version, so evidence for the old version does not silently cover changed intent (`COMPAT-10`); status, priority, owner and links may change in place.
 - Versioning policies shall identify breaking changes and the required migration. Matching a version range shall not substitute for contract verification.
 - Architecture changes (an added `Domain.uses` entry, a component moved to another layer or domain, a new cross-domain dependency, a new waiver of an architecture invariant) shall be visible on refresh, so existing coupling is tolerated and new coupling is decided explicitly; `--compat` reports them as notes, or as errors with `--compat-architecture strict`, reads the old spec from a git revision (`--compat git:<rev>`), and `--max-cross-domain N` ratchets the count for projects that keep no old spec.
 - Impact analysis shall follow transitive capability and data dependencies and include affected system-level requirements and evidence; for an `applies_to` requirement only the evidence whose `subject_id` the change reaches (all of it when the requirement itself is the changed ID).
@@ -392,6 +393,7 @@ Each invariant has a stable ID that validators shall report with every violation
 | `COMPAT-07` | change | — | Data model classification is unchanged. |
 | `COMPAT-08` | change | — | Breaking changes bump the major version. |
 | `COMPAT-09` | change | — | Capabilities are deprecated before removal. |
+| `COMPAT-10` | change | — | Requirement obligations change only with a version bump. |
 
 Acceptance evidence shall also match the applicable subject versions, and lineage shall preserve constraints.
 

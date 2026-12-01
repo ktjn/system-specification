@@ -113,6 +113,7 @@ INVARIANTS = {
     "COMPAT-07": (None, None, "Data model classification is unchanged."),
     "COMPAT-08": (None, None, "Breaking changes bump the major version."),
     "COMPAT-09": (None, None, "Capabilities are deprecated before removal."),
+    "COMPAT-10": (None, None, "Requirement obligations change only with a version bump."),
 }
 CATEGORIES = ["functional", "semantic", "contract", "serialization", "concurrency",
               "performance", "scalability", "resilience", "security", "observability"]
@@ -1078,13 +1079,21 @@ def check_data_compatibility(old: DataModel, new: DataModel) -> list[str]:
     if old.classification != new.classification: errs.append(f"[COMPAT-07] Changed classification ({old.classification} -> {new.classification})")
     return _breaking(errs, old.version, new.version)
 
+OBLIGATION = ("target", "statement", "kind", "category", "mandatory", "criteria", "applies_to")
+
+def requirement_changes(old: Spec, new: Spec) -> list[str]:
+    """Requirements whose obligation changed under the same version, so evidence for that version would silently cover changed intent."""
+    reqs = {(r.id, r.version): r for r in new.requirements}
+    diff = lambda a, b: [f for f in OBLIGATION if a.model_dump()[f] != b.model_dump()[f]]
+    return [f"[COMPAT-10] Requirement '{r.id}@{r.version}': changed {', '.join(d)} without a version bump" for r in old.requirements if (r.id, r.version) in reqs and (d := diff(r, reqs[(r.id, r.version)]))]
+
 def compare_specs(old: Spec, new: Spec) -> list[str]:
     caps, dms = {c.id: c for c in new.capabilities}, {d.id: d for d in new.data_models}
     at = lambda e, x: e.replace("] ", f"] {x}: ", 1)
     return [at(e, f"Capability '{c.id}'") for c in old.capabilities for e in (
         check_compatibility(c, caps[c.id]) if c.id in caps else [] if c.status == "deprecated" else ["[COMPAT-09] removed without deprecation"])] + [
         at(e, f"DataModel '{d.id}'") for d in old.data_models for e in (
-            check_data_compatibility(d, dms[d.id]) if d.id in dms else ["[COMPAT-05] removed data model"])]
+            check_data_compatibility(d, dms[d.id]) if d.id in dms else ["[COMPAT-05] removed data model"])] + requirement_changes(old, new)
 
 def cross_domain_dependencies(spec: Spec) -> list[tuple[str, str, str]]:
     """(consumer, capability, provider) for resolved runtime dependencies (requires) between internal components of different declared domains."""
