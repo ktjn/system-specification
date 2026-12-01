@@ -41,7 +41,7 @@ A task is `tasks/<id>/task.yaml` (`id`, `kind`, `base`, optional `remove`, `allo
 
 ## Baseline (M0)
 
-`results/m0-baseline-sonnet/`: Claude Code 2.1.333 headless, `BENCH_MODEL=sonnet`, 5 tasks × 2 configs × 3 runs, 2026-12-01.
+`results/m0-baseline-sonnet/`: Claude Code 2.1.333 headless, `BENCH_MODEL=sonnet`, 5 tasks × 2 configs × 3 runs, 2026-12-01, on the example as of `a19d18f` (before checkout gained a real retry and `invalid_quantity`; rerun before comparing new configurations).
 
 | Config | Solved | Escaped defects | Scope violations | Unversioned requirement edits | Validator runs (mean) | Input tokens (mean) | Duration s (mean) |
 |---|---|---|---|---|---|---|---|

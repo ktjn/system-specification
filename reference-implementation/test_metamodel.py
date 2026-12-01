@@ -25,6 +25,14 @@ def test_compare_specs():
     s.capabilities[-1].status = "deprecated"
     assert compare_specs(s, n) == []
 
+def test_compare_specs_requirement_obligation_needs_version_bump():
+    s, n = spec(), spec()
+    r = n.requirements[0]
+    r.criteria, r.status, r.priority = ["changed"], "draft", "P1"
+    assert compare_specs(s, n) == [f"[COMPAT-10] Requirement '{r.id}@{r.version}': changed criteria without a version bump"]
+    r.version = r.version + ".1"
+    assert compare_specs(s, n) == []
+
 def test_impact():
     imp = impact_analysis(spec(), "reserve-inventory")
     assert ("checkout" in imp["components"]) and ("req-reserve" in imp["requirements"]) and ("ev-reserve-test" in imp["invalidated_evidence"])
