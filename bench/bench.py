@@ -49,7 +49,7 @@ def copy_tree(src: Path, dst: Path, exclude: list[str]) -> None:
 
 
 def expand(task: dict, ws: Path, value: str, **extra) -> str:
-    return value.format(python=sys.executable, ws=ws, cache=CACHE / task["id"], **extra)
+    return value.format(python=sys.executable, ws=ws, cache=CACHE / task["id"], config=task.get("config", ""), **extra)
 
 
 def git(ws: Path, *args: str) -> str:
@@ -57,6 +57,7 @@ def git(ws: Path, *args: str) -> str:
 
 
 def prepare(task: dict, config: str, ws: Path) -> None:
+    task["config"] = config
     if config in RESERVED: raise SystemExit(f"config {config} arrives with {RESERVED[config]}")
     if config not in CONFIGS: raise SystemExit(f"unknown config {config}; one of {', '.join(CONFIGS)}")
     copy_tree(task["project"] / task["base"], ws, task["exclude"])

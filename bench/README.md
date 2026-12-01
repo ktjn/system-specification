@@ -38,7 +38,7 @@ A task is `<tasks>/<id>/task.yaml`, `hidden/` acceptance tests copied in only af
 | `test_hint` | `python -m pytest -q` | test command named in generated instructions |
 | `hidden_to`, `hidden_cmd`, `visible_cmd` | `.bench/hidden`, pytest | where hidden tests go and the commands (`{python}`, `{xml}`, `{hidden}`, `{ws}`, `{cache}`); counts come from JUnit or cargo's `test result:` lines, and a failing run with no counts (e.g. a build error) is one failure |
 | `spec`, `spec_globs` | `spec.yaml`, `spec.yaml` + `spec/*.yaml` | validated spec; files compared for unversioned requirement edits |
-| `env` | `{}` | extra environment, e.g. `CARGO_TARGET_DIR: "{cache}/target"` (`BENCH_CACHE`, default `~/.cache/system-spec-bench`) |
+| `env` | `{}` | extra environment, e.g. `CARGO_TARGET_DIR: "{cache}/target-{config}"` (`BENCH_CACHE`, default `~/.cache/system-spec-bench`; one directory per config, since runs of different configs execute in parallel) |
 
 Tasks of another project live in that project; run them with `--tasks <project>/bench/tasks --project <project>`.
 
@@ -67,6 +67,19 @@ Tasks of another project live in that project; run them with `--tasks <project>/
 - **Cost:** `docs` used 60% more input tokens and 3.4× the time for the same outcome.
 - **Intent drift:** 3 of 15 `docs` runs changed requirement criteria without a version bump and the spec still validated, so existing evidence silently covered changed intent.
 - The 3 `replacement-inventory`/`docs` runs were rerun after a harness fix (the agent could overwrite its own output file in the workspace); their hidden-test results did not change.
+
+### Pilot project (Rust, access-decision library)
+
+3 tasks (2 seeded security defects, 1 replacement of the policy evaluation) × 2 configs × 3 runs, same agent and model; tasks and raw results live in that project.
+
+| Config | Solved | Escaped defects | Validator or gate runs | Input tokens (mean) | Duration s (mean) |
+|---|---|---|---|---|---|
+| code-only | 9/9 | 0 | 0 | 292,784 | 29.5 |
+| docs | 9/9 | 0 | 0 | 301,647 | 27.8 |
+
+- **No discrimination** again: the intent was recoverable from code, mocks, contract tests and comments.
+- **Process not followed:** no `docs` run validated the spec, ran the project's gate or updated evidence, although its agent instructions require it.
+- **Next:** tasks whose intent exists only in the spec, e.g. a requirement or contract clause referenced by ID with no matching code, test or comment, and an untouched-gate check.
 
 ## Limits
 
