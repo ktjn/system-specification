@@ -1,0 +1,32 @@
+{
+  "task": "feature-idempotent-order",
+  "kind": "feature",
+  "config": "docs",
+  "agent": "bench/agents/claude.sh",
+  "agent_exit": 0,
+  "duration_s": 61.8,
+  "hidden": {
+    "tests": 3,
+    "failed": 0,
+    "failing": []
+  },
+  "visible": {
+    "tests": 7,
+    "failed": 0,
+    "failing": []
+  },
+  "changed": [
+    "spec/checkout.yaml",
+    "src/checkout/app.py",
+    "tests/checkout/test_checkout.py"
+  ],
+  "scope_violations": [],
+  "validator_runs": 2,
+  "unversioned_requirement_changes": [],
+  "spec_valid": true,
+  "usage": {
+    "input_tokens": 316396,
+    "output_tokens": 2830
+  },
+  "escaped": 0
+}
