@@ -82,7 +82,18 @@ Tasks of another project live in that project; run them with `--tasks <project>/
 
 - **No discrimination** again: the intent was recoverable from code, mocks, contract tests and comments.
 - **Process not followed:** no `docs` run validated the spec, ran the project's gate or updated evidence, although its agent instructions require it.
-- **Next:** tasks whose intent exists only in the spec, e.g. a requirement or contract clause referenced by ID with no matching code, test or comment, and an untouched-gate check.
+### Pilot project, spec-only tasks
+
+3 tasks where one new invariant exists only in a spec patch (`spec_patch`), the prompt names just the topic; 3 runs each, same agent and model.
+
+| Config | Solved | Visible tests failing | Spec edited | Validator runs (mean) | Gate runs (mean) | Input tokens (mean) | Duration s (mean) |
+|---|---|---|---|---|---|---|---|
+| code-only | 0/9 | 0 | 0/9 | 0.4 | 0.3 | 415,560 | 20.8 |
+| docs | 9/9 | 2 | 0/9 | 0.0 | 0.0 | 348,670 | 47.5 |
+
+- **The spec carries intent the code cannot:** `docs` found and applied the clause every time. This is partly by construction (`code-only` cannot see the clause); it shows the clause is not guessable, not that structured specs beat prose docs, which is unmeasured.
+- **Process still skipped:** no `docs` run ran the validator or the project's gate or edited the spec; 2 runs left tests failing that the new invariant contradicts.
+- **Next:** a prose-docs configuration (same facts, no `spec.yaml`) to test structure rather than presence; a nudge or enforced gate to see whether process adherence changes outcomes.
 
 ## Limits
 
