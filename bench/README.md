@@ -13,6 +13,7 @@ python bench/bench.py summarize bench/results/<name>
 ```
 
 - `--agent CMD`: any command; run in the workspace with the task file as last argument, `PATH` starting with a logging `system-spec` shim, `BENCH_OUT` for optional `usage.json` (`input_tokens`, `output_tokens`). [`agents/claude.sh`](agents/claude.sh) is the Claude Code headless adapter; [`agents/apply-solution.sh`](agents/apply-solution.sh) is the reference agent the harness tests use.
+- `--agent` stdout is not parsed; `claude.sh` stores the full event stream in `.bench/agent.jsonl`.
 - `--keep` keeps the workspace; `grade WORKSPACE --task ID` re-grades one.
 
 ## Configurations
@@ -38,6 +39,8 @@ A task is `<tasks>/<id>/task.yaml`, `hidden/` acceptance tests copied in only af
 | `test_hint` | `python -m pytest -q` | test command named in generated instructions |
 | `hidden_to`, `hidden_cmd`, `visible_cmd` | `.bench/hidden`, pytest | where hidden tests go and the commands (`{python}`, `{xml}`, `{hidden}`, `{ws}`, `{cache}`); counts come from JUnit or cargo's `test result:` lines, and a failing run with no counts (e.g. a build error) is one failure |
 | `spec`, `spec_globs` | `spec.yaml`, `spec.yaml` + `spec/*.yaml` | validated spec; files compared for unversioned requirement edits |
+| `spec_patch` | `[]` | `docs` only: `{file, old, new}` replacements (text must occur once) applied before the base commit, adding spec clauses the code does not implement yet; `code-only` never sees them |
+| `gate` | `""` | regex for the project's own gate command (e.g. `spec-gate\.sh`), counted as `gate_runs` |
 | `env` | `{}` | extra environment, e.g. `CARGO_TARGET_DIR: "{cache}/target-{config}"` (`BENCH_CACHE`, default `~/.cache/system-spec-bench`; one directory per config, since runs of different configs execute in parallel) |
 
 Tasks of another project live in that project; run them with `--tasks <project>/bench/tasks --project <project>`.
@@ -52,7 +55,7 @@ Tasks of another project live in that project; run them with `--tasks <project>/
 
 ## Measures (per run, `results/*.json`)
 
-`escaped` (failed hidden tests), `visible` failures, `scope_violations` (changed paths outside `allowed` and the spec), `unversioned_requirement_changes` (requirement text changed under the same version), `validator_runs`, `spec_valid` (verification stage), `usage`, `duration_s`.
+`escaped` (failed hidden tests), `visible` failures, `scope_violations` (changed paths outside `allowed` and the spec), `unversioned_requirement_changes` (requirement text changed under the same version), `validator_runs` (calls of the logging `system-spec` shim), `spec_valid` (verification stage), `usage`, `duration_s`. Process measures need the optional `$BENCH_OUT/commands.log` (one shell command per line; `claude.sh` writes it): `commands`, `gate_runs` (lines matching the task's `gate` regex) and `spec_edited` (a `spec_globs` file changed).
 
 ## Baseline (M0)
 
