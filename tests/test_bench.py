@@ -29,14 +29,15 @@ def test_hidden_tests_discriminate(tid, config, tmp_path):
 
 
 def test_run_with_reference_agent_records_metrics(tmp_path, monkeypatch):
-    task = TASKS["defect-nonpositive-qty"]
+    task = {**TASKS["defect-nonpositive-qty"], "gate": r"gate\.sh"}
     agent = tmp_path / "agent.sh"
-    agent.write_text(f'#!/bin/sh\nsystem-spec spec.yaml --stage verification >/dev/null\necho "{{\\"input_tokens\\": 7, \\"output_tokens\\": 1}}" > "$BENCH_OUT/usage.json"\necho x > stray.txt\nexec "{ROOT}/bench/agents/apply-solution.sh"\n')
+    agent.write_text(f'#!/bin/sh\nsystem-spec spec.yaml --stage verification >/dev/null\necho "{{\\"input_tokens\\": 7, \\"output_tokens\\": 1}}" > "$BENCH_OUT/usage.json"\necho x > stray.txt\nprintf "pytest\\nbash gate.sh\\n" > "$BENCH_OUT/commands.log"\nexec "{ROOT}/bench/agents/apply-solution.sh"\n')
     agent.chmod(0o755)
     monkeypatch.setenv("BENCH_SOLUTION", str(task["dir"] / "solution"))
     r = bench.run(task, "docs", str(agent), 120, keep=False)
     assert r["agent_exit"] == 0 and r["escaped"] == 0 and r["validator_runs"] == 1 and r["usage"]["input_tokens"] == 7
     assert r["scope_violations"] == ["stray.txt"] and r["spec_valid"]
+    assert (r["commands"], r["gate_runs"], r["spec_edited"]) == (2, 1, False)
     summary = bench.summarize([r, {**r, "config": "code-only", "escaped": 2, "usage": {"input_tokens": 3}}])
     assert "| docs | 1 | 1/1 |" in summary and "| code-only | 1 | 0/1 |" in summary
 
@@ -68,3 +69,13 @@ def test_cargo_style_results_and_build_failures_are_counted(tmp_path):
 def test_cli_list():
     out = subprocess.run([sys.executable, str(ROOT / "bench" / "bench.py"), "list"], capture_output=True, text=True, check=True).stdout
     assert {l.split("\t")[0] for l in out.splitlines()} == set(TASKS)
+
+
+def test_spec_patch_applies_only_to_docs_and_must_match(tmp_path):
+    base = TASKS["defect-nonpositive-qty"]
+    patch = [{"file": "spec/inventory.yaml", "old": "criteria: [stock never negative]", "new": "criteria: [stock never negative, patched]"}]
+    bench.prepare({**base, "spec_patch": patch}, "docs", tmp_path / "d")
+    assert "patched" in (tmp_path / "d" / "spec" / "inventory.yaml").read_text()
+    bench.prepare({**base, "spec_patch": patch}, "code-only", tmp_path / "c")
+    assert not (tmp_path / "c" / "spec").exists()
+    with pytest.raises(SystemExit, match="occur once"): bench.prepare({**base, "spec_patch": [{**patch[0], "old": "absent"}]}, "docs", tmp_path / "e")

@@ -22,7 +22,7 @@ TOOLKIT = ("*.md", "reference-implementation", "templates", ".github/skills")
 IGNORED = (".bench/*", "*__pycache__*", ".pytest_cache/*", "*.pyc", "TASK.md")
 PYTEST = ["{python}", "-m", "pytest", "-q", "-p", "no:cacheprovider", "--junitxml={xml}"]
 DEFAULTS = {"hidden_to": ".bench/hidden", "hidden_cmd": PYTEST + ["{hidden}"], "visible_cmd": PYTEST + ["tests"], "test_hint": "python -m pytest -q",
-            "code_only_remove": list(SPEC_FILES), "toolkit": "copy", "instructions": "generate", "spec": "spec.yaml", "spec_globs": ["spec.yaml", "spec/*.yaml"], "env": {}, "remove": [], "exclude": []}
+            "code_only_remove": list(SPEC_FILES), "toolkit": "copy", "instructions": "generate", "spec": "spec.yaml", "gate": "", "spec_patch": [], "spec_globs": ["spec.yaml", "spec/*.yaml"], "env": {}, "remove": [], "exclude": []}
 CACHE = Path(os.environ.get("BENCH_CACHE", Path.home() / ".cache" / "system-spec-bench"))
 INSTRUCTIONS = {
     "code-only": "",
@@ -71,6 +71,11 @@ def prepare(task: dict, config: str, ws: Path) -> None:
             for src in ROOT.glob(pat):
                 dst = kit / src.relative_to(ROOT)
                 shutil.copytree(src, dst, ignore=shutil.ignore_patterns(".venv", "__pycache__", "*.pyc", ".pytest_cache")) if src.is_dir() else (dst.parent.mkdir(parents=True, exist_ok=True), shutil.copy2(src, dst))
+    if config != "code-only":  # spec-only intent: clauses the code does not implement yet
+        for q in task["spec_patch"]:
+            f = ws / q["file"]; t = f.read_text()
+            if t.count(q["old"]) != 1: raise SystemExit(f"{task['id']}: spec_patch text must occur once in {q['file']}")
+            f.write_text(t.replace(q["old"], q["new"]))
     if config == "code-only" or task["instructions"] == "generate":
         (ws / "AGENTS.md").write_text(f"# Instructions\n\n* run the tests with `{task['test_hint']}`\n" + INSTRUCTIONS[config])
         (ws / "CLAUDE.md").write_text("@AGENTS.md\n")
@@ -140,6 +145,12 @@ def grade(ws: Path, task: dict) -> dict:
          "hidden": run_tests(task, ws, task["hidden_cmd"], out / "hidden.xml", task["hidden_to"]),
          "scope_violations": [p for p in changed if not any(fnmatch.fnmatch(p, g) for g in allowed)],
          "validator_runs": len(log.read_text().splitlines()) if log.exists() else 0}
+    cmds = out / "commands.log"
+    if cmds.exists():  # optional agent report: every shell command it ran
+        lines = cmds.read_text().splitlines()
+        r["commands"] = len(lines)
+        r["gate_runs"] = sum(bool(re.search(task["gate"], l)) for l in lines) if task["gate"] else None
+    r["spec_edited"] = any(fnmatch.fnmatch(p, g) for p in changed for g in task["spec_globs"])
     for f in hidden.iterdir() if task["hidden_to"] != DEFAULTS["hidden_to"] else []:
         if (task["dir"] / "hidden" / f.name).exists(): f.unlink() if f.is_file() else shutil.rmtree(f)
     r["unversioned_requirement_changes"] = unversioned(ws, task["spec_globs"])
@@ -172,13 +183,13 @@ def run(task: dict, config: str, agent: str, timeout: int, keep: bool) -> dict:
 
 
 def summarize(results: list[dict]) -> str:
-    rows = ["| Config | Runs | Solved (all hidden pass) | Escaped defects (mean) | Visible tests failing | Scope violations | Unversioned requirement edits | Validator runs (mean) | Input tokens (mean) | Duration s (mean) |", "|---|---|---|---|---|---|---|---|---|---|"]
+    rows = ["| Config | Runs | Solved (all hidden pass) | Escaped defects (mean) | Visible tests failing | Scope violations | Unversioned requirement edits | Validator runs (mean) | Gate runs (mean) | Spec edited | Input tokens (mean) | Duration s (mean) |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     mean = lambda xs: f"{statistics.mean(xs):.1f}" if xs else "n/a"
     for c in sorted({r["config"] for r in results}):
         rs = [r for r in results if r["config"] == c]
         tok = [r["usage"]["input_tokens"] for r in rs if "usage" in r]
         rows.append(f"| {c} | {len(rs)} | {sum(r['escaped'] == 0 for r in rs)}/{len(rs)} | {mean([r['escaped'] for r in rs if r['escaped'] is not None])} | "
-                    f"{sum(r['visible']['failed'] > 0 for r in rs)} | {sum(bool(r['scope_violations']) for r in rs)} | {sum(bool(r.get('unversioned_requirement_changes')) for r in rs)} | {mean([r['validator_runs'] for r in rs])} | {mean(tok)} | {mean([r['duration_s'] for r in rs])} |")
+                    f"{sum(r['visible']['failed'] > 0 for r in rs)} | {sum(bool(r['scope_violations']) for r in rs)} | {sum(bool(r.get('unversioned_requirement_changes')) for r in rs)} | {mean([r['validator_runs'] for r in rs])} | {mean([r['gate_runs'] for r in rs if r.get('gate_runs') is not None])} | {sum(bool(r.get('spec_edited')) for r in rs)}/{len(rs)} | {mean(tok)} | {mean([r['duration_s'] for r in rs])} |")
     per = ["", "| Task | " + " | ".join(sorted({r['config'] for r in results})) + " |", "|---|" + "---|" * len({r['config'] for r in results})]
     for t in sorted({r["task"] for r in results}):
         cells = []
