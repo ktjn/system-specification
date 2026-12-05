@@ -1,0 +1,203 @@
+{
+  "prereg_sha256": "a2d13969accb09364c4ddf690bb0722d6faa96f067e4cbb0d693d08aa78f8225",
+  "rows": [
+    {
+      "condition": "B",
+      "anonymous_id": "00061dada1",
+      "commit": "abf9211da559a88c11081c918b601207b76453da",
+      "initial_tree": "3f833015451af7ef0ae567c65cb5f10727f29b6f",
+      "score": 9,
+      "probe_points": 8,
+      "candidate_tests_exit": 0,
+      "mutation": "survived",
+      "worker_input_tokens_including_cache": 4738,
+      "explicit_reads": [
+        "examples/components/src/checkout/app.py",
+        "examples/components/tests/checkout/test_checkout.py",
+        "examples/components/spec/checkout.yaml"
+      ]
+    },
+    {
+      "condition": "C",
+      "anonymous_id": "f511846051",
+      "commit": "ac905dcb44732bce2a5ee34756a1e6b43449c526",
+      "initial_tree": "5062bb7a758f2b81e86c16228b8273d7560bfc3c",
+      "score": 9,
+      "probe_points": 8,
+      "candidate_tests_exit": 0,
+      "mutation": "survived",
+      "worker_input_tokens_including_cache": 3081,
+      "explicit_reads": [
+        "examples/components/src/checkout/app.py",
+        "examples/components/tests/checkout/test_checkout.py"
+      ]
+    },
+    {
+      "condition": "B",
+      "anonymous_id": "cce1828e4d",
+      "commit": "abf9211da559a88c11081c918b601207b76453da",
+      "initial_tree": "3f833015451af7ef0ae567c65cb5f10727f29b6f",
+      "score": 9,
+      "probe_points": 8,
+      "candidate_tests_exit": 0,
+      "mutation": "survived",
+      "worker_input_tokens_including_cache": 4738,
+      "explicit_reads": [
+        "examples/components/src/checkout/app.py",
+        "examples/components/spec/checkout.yaml",
+        "examples/components/tests/checkout/test_checkout.py"
+      ]
+    },
+    {
+      "condition": "A",
+      "anonymous_id": "b5f2c7136c",
+      "commit": "2b5dfbc1a22e0b98c3de594d7e123f4471c790fa",
+      "initial_tree": "8ab77087376fc5634ac696e4432d24f639fda3db",
+      "score": 9,
+      "probe_points": 8,
+      "candidate_tests_exit": 0,
+      "mutation": "survived",
+      "worker_input_tokens_including_cache": 11383,
+      "explicit_reads": [
+        "examples/components/src/checkout/app.py",
+        "examples/components/tests/checkout/test_checkout.py"
+      ]
+    },
+    {
+      "condition": "A",
+      "anonymous_id": "c08efcf441",
+      "commit": "967361aea2d3b3d80b8984f098c2192f1c41f96e",
+      "initial_tree": "8ab77087376fc5634ac696e4432d24f639fda3db",
+      "score": 9,
+      "probe_points": 8,
+      "candidate_tests_exit": 0,
+      "mutation": "survived",
+      "worker_input_tokens_including_cache": 7108,
+      "explicit_reads": [
+        "examples/components/src/checkout/app.py"
+      ]
+    },
+    {
+      "condition": "B",
+      "anonymous_id": "4a58824106",
+      "commit": "3bb23f54b8745e48539861b5e4b4b84bb7a7a759",
+      "initial_tree": "3f833015451af7ef0ae567c65cb5f10727f29b6f",
+      "score": 9,
+      "probe_points": 8,
+      "candidate_tests_exit": 0,
+      "mutation": "survived",
+      "worker_input_tokens_including_cache": 5049,
+      "explicit_reads": [
+        "examples/components/src/checkout/app.py",
+        "examples/components/tests/checkout/test_checkout.py",
+        "examples/components/tests/checkout/mocks/place_order.py"
+      ]
+    },
+    {
+      "condition": "C",
+      "anonymous_id": "abe24a6b54",
+      "commit": "89a1f4e45a5720611bdd033f231cf0af20f749fe",
+      "initial_tree": "5062bb7a758f2b81e86c16228b8273d7560bfc3c",
+      "score": 9,
+      "probe_points": 8,
+      "candidate_tests_exit": 0,
+      "mutation": "survived",
+      "worker_input_tokens_including_cache": 3081,
+      "explicit_reads": [
+        "examples/components/src/checkout/app.py",
+        "examples/components/tests/checkout/test_checkout.py"
+      ]
+    },
+    {
+      "condition": "A",
+      "anonymous_id": "8c4f0008ed",
+      "commit": "dbe2606497cf9996c58dd501864857a4c3c9e5fe",
+      "initial_tree": "8ab77087376fc5634ac696e4432d24f639fda3db",
+      "score": 10,
+      "probe_points": 8,
+      "candidate_tests_exit": 2,
+      "mutation": "invalid candidate tests",
+      "worker_input_tokens_including_cache": 7108,
+      "explicit_reads": [
+        "examples/components/src/checkout/app.py"
+      ]
+    },
+    {
+      "condition": "C",
+      "anonymous_id": "3709c76e7a",
+      "commit": "534a50000eadc8fcc581fe67264c0a8416e7329a",
+      "initial_tree": "5062bb7a758f2b81e86c16228b8273d7560bfc3c",
+      "score": 9,
+      "probe_points": 8,
+      "candidate_tests_exit": 0,
+      "mutation": "survived",
+      "worker_input_tokens_including_cache": 3081,
+      "explicit_reads": [
+        "examples/components/src/checkout/app.py",
+        "examples/components/tests/checkout/test_checkout.py"
+      ]
+    }
+  ],
+  "explicit_read_run_counts": {
+    "examples/components/src/checkout/app.py": 9,
+    "examples/components/tests/checkout/test_checkout.py": 7,
+    "examples/components/spec/checkout.yaml": 2,
+    "examples/components/tests/checkout/mocks/place_order.py": 1
+  },
+  "never_explicitly_opened": [
+    ".github/ISSUE_TEMPLATE/feedback.md",
+    ".github/skills/alloy/SKILL.md",
+    ".github/skills/ddd/SKILL.md",
+    ".github/skills/lean/SKILL.md",
+    ".github/skills/modelable/SKILL.md",
+    ".github/skills/quint/SKILL.md",
+    ".github/skills/tla/SKILL.md",
+    "AGENTS.md",
+    "BROWNFIELD.md",
+    "CHANGELOG.md",
+    "COMPONENT-ISOLATION.md",
+    "CONSTITUTION.md",
+    "DOMAIN-AGENTS.md",
+    "EXPERIENCE.md",
+    "FEATURE.md",
+    "GREENFIELD.md",
+    "MODEL-SCOPE.md",
+    "MODERNIZATION.md",
+    "PACKAGING.md",
+    "PLAN.md",
+    "PYPI.md",
+    "README.md",
+    "RELEASING.md",
+    "REPLACEMENT.md",
+    "VERIFIED-DEVELOPMENT-PLAN.md",
+    "VERIFIED-DEVELOPMENT.md",
+    "WIRING.md",
+    "WORKSPACE.md",
+    "archive/BENCHMARK.md",
+    "archive/README.md",
+    "archive/REVIEW.md",
+    "archive/feedback/diagram-feedback.md",
+    "archive/feedback/marketplace-model.md",
+    "archive/feedback/modelable-onboarding.md",
+    "archive/feedback/modernization-feedback.md",
+    "archive/feedback/observable-2.0-adoption.md",
+    "archive/feedback/observable-onboarding.md",
+    "archive/feedback/scalable-onboarding.md",
+    "bench/README.md",
+    "examples/brownfield/README.md",
+    "examples/business/README.md",
+    "examples/components/README.md",
+    "examples/experience/README.md",
+    "examples/greenfield/README.md",
+    "reference-implementation/README.md",
+    "spec.md",
+    "templates/BROWNFIELD-INTAKE.md",
+    "templates/MODERNIZATION-DECISION.md"
+  ],
+  "injected": "Root instruction each condition. In A, six skill descriptions and their paths. Catalog supplied each round; no other Markdown bodies requested.",
+  "median": {
+    "A": 9,
+    "B": 9,
+    "C": 9
+  }
+}

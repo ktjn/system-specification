@@ -44,5 +44,6 @@ jobs:
           "$S" --version
           "$S"
           "$S" export out
+          "$S" out/packaging.yaml --stage verification
           "$S" out/examples/greenfield/spec.yaml --stage release
           "$S" out/examples/brownfield/spec.yaml --stage release --compat out/examples/brownfield/old.yaml
