@@ -241,13 +241,14 @@ def test_corpus(c):
 
 def test_corpus_covers_invariants(): assert {c["id"] for c in CORPUS} == set(INVARIANTS)
 
-def test_format_blocks_match_schema():
+def test_reference_format_links_to_complete_schema():
     md = Path(__file__).parent.parent / "spec.md"
     if not md.exists(): pytest.skip("spec.md not mounted")
-    blocks = "\n".join(l for l in md.read_text(encoding="utf-8").splitlines() if l.startswith("**Current reference format:**"))
-    defs = json_schema()["$defs"]
-    missing = {f"{m}.{k}" for m, d in defs.items() for k in d.get("properties", {}) if f"`{k}`" not in blocks}
-    assert not missing, missing
+    introduction = md.read_text(encoding="utf-8").split("\n## 2.", 1)[0]
+    links = re.findall(r"\]\(([^)#]+/schema\.json)\)", introduction)
+    assert links, "Link the reference format to its machine-readable schema"
+    for link in links:
+        assert json.loads((md.parent / link).read_text(encoding="utf-8")) == json_schema()
 
 def test_prompts_cite_invariants_and_schema():
     root = Path(__file__).parent.parent

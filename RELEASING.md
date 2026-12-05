@@ -9,7 +9,7 @@ Maintainers only; not shipped in the toolkit.
 
 ## Release
 
-Run **Actions → publish → Run workflow** on `main`. Nothing else is needed.
+Run **Actions → publish → Run workflow** on `main`. Watch the run created by that dispatch.
 
 - It suggests the version as the higher of two signals:
   - the public surface since the last tag: `major` if an invariant ID, CLI option or schema property was removed, `minor` if one was added;
@@ -20,6 +20,8 @@ Run **Actions → publish → Run workflow** on `main`. Nothing else is needed.
 - It then bumps both `pyproject.toml` files, `system_spec_ref/__init__.py` and both lockfiles, turns `Unreleased` into the version heading, runs tests, builds, pushes commit `Release X.Y.Z` and tag `vX.Y.Z` to `main`, publishes to PyPI and creates the GitHub release (distributions, notes, SHA-256 digests: the release record).
 
 ## Every PR
+
+- After pushing, poll `gh run list --commit <sha>` until all applicable workflows have registered and completed for the pushed commit.
 
 - Add a `CHANGELOG.md` `Unreleased` entry starting with `Breaking:`, `Added:`, `Changed:` or `Fixed:` (mention compatibility in the text) and end it with `Migrate:` — the steps an adopting project needs to upgrade, or `none`; a `Breaking:` entry spells them out; CI fails a PR that changes `metamodel.py` or a schema without an entry, or whose entries lack the prefix or `Migrate:`.
 
