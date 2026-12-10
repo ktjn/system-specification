@@ -4,6 +4,7 @@
 .github/skills/modelable/SKILL.md
 .github/skills/quint/SKILL.md
 .github/skills/tla/SKILL.md
+.github/workflows/lean-pilot.yml
 .github/workflows/metamodel.yml
 BROWNFIELD.md
 CHANGELOG.md
@@ -63,6 +64,14 @@ examples/greenfield/Inventory.als
 examples/greenfield/Inventory.cfg
 examples/greenfield/Inventory.tla
 examples/greenfield/README.md
+examples/greenfield/lean/Inventory.lean
+examples/greenfield/lean/PILOT.md
+examples/greenfield/lean/axioms.summary
+examples/greenfield/lean/inventory.py
+examples/greenfield/lean/lean-toolchain
+examples/greenfield/lean/spec.yaml
+examples/greenfield/lean/test_inventory.py
+examples/greenfield/lean/verify.sh
 examples/greenfield/spec.yaml
 packaging.yaml
 reference-implementation/.dockerignore
