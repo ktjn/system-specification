@@ -4,6 +4,8 @@ End-to-end walkthrough of [`spec.yaml`](spec.yaml) across the 12 phases, 4 gates
 
 > **Evidence boundary**: [`spec.yaml`](spec.yaml) and the gate decision records below are **illustrative specification and review artifacts**. Validate each gate with `metamodel.py examples/greenfield/spec.yaml --stage <gate>` (prototype `VALID` confirms stage metadata and invariant rules only; Gate 4 acceptance also requires reviewing actual test, benchmark and model-check artifacts per [`spec.md` §§ 8, 11](../../spec.md#8-verification)).
 
+The [Lean pilot](lean/PILOT.md) runs a proof and implementation correspondence tests for the inventory concurrency criterion.
+
 ---
 
 ## Gate 1 — Discovery (`--stage discovery`)

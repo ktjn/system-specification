@@ -57,6 +57,7 @@ include = [
     "/archive",
     "/bench",
     "/.github/skills",
+    "/.github/workflows/lean-pilot.yml",
     "/.github/workflows/metamodel.yml",
     "/toolkit_manifest.txt",
     "/build_support.py",
