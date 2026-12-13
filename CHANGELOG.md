@@ -6,6 +6,10 @@ Every entry ends with `Migrate:` — what an adopting project must do to upgrade
 
 ## Unreleased
 
+- Changed: Modelable contract guidance requires independent compatibility and publication evidence. Verification guidance covers formal proof bounds, concrete trust-boundary checks, cross-runtime serialization, directional compatibility and classified lineage. Migrate: review affected gate evidence against the updated guidance.
+
+- Changed: human-readable stage validation surfaces active waivers and review scope. Artifact checks diagnose LF/CRLF checkout drift while retaining exact-byte digest verification. Migrate: scripts that parse stage output should use `--json`.
+
 - Added: `bench.py --tasks DIR --project DIR` runs another project's tasks; tasks can seed code with `overlay/`, exclude paths, keep the project's own instructions and vendored toolkit, and grade with any command (cargo `test result:` lines counted; a build failure counts as a failure); visible tests run before hidden tests are copied in; copies get fresh modification times so incremental builds see seeded changes. Migrate: none
 
 - Fixed: `examples/components`: `ev-resilience` cited a test that did not exercise retry; checkout now retries a timed-out reservation (at most 3 attempts) with tests for both outcomes, and `req-resilience` is 1.1 with that criterion; `reserve-inventory` declares the `invalid_quantity` failure mode (422) for its `quantity_positive` precondition. Migrate: none
