@@ -41,6 +41,8 @@ system-spec spec/system.yaml --check-drift --root .        # Python/JS/TS import
 ```
 
 * `--check-artifacts`, `--check-drift`, `--check-imports` and `--check-isolation` run the stage checks too when `--stage` or `--compat` is given explicitly, and report all errors together. Without an explicit `--stage`, drift, imports and isolation run alone; validators before this change skipped the stage silently even when `--stage` was given, so a combined command printed `VALID` for a spec that failed the stage.
+* `--check-artifacts` verifies SHA-256 against the exact working-tree bytes. If a UTF-8 file would match after converting CRLF to LF, the check still fails and diagnoses the line-ending difference. Protect LF-pinned text with scoped `text eol=lf` entries in `.gitattributes` and verify the pins on a fresh checkout. For artifacts that must preserve their original bytes, use `-text` and verify the checkout bytes against the original pin.
+* Successful human-readable stage output shows active waiver IDs, kinds, targets and expiry. Review those limits alongside omitted categories and deferred scope before recording a gate decision. Release validation rejects waivers.
 * Rust with cargo-nextest: its JUnit names no file (`classname` is the binary ID: `pkg` for the library's unit tests, `pkg::name` for an integration test, `pkg::bin/name`), so resolve it with the adapter instead of writing your own:
 
 ```bash
