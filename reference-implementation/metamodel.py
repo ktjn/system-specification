@@ -2413,9 +2413,17 @@ def _mdl_fields(text: str, name: str, model_id: str) -> tuple[list[str] | None, 
     text = re.sub(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', lambda m: '""' if m[0][0] == '"' else "", text, flags=re.S)  # strings first: keywords and // inside them don't count
     types = {}
     for m in _MDL_TYPE.finditer(text):
-        depth, i = 1, m.end()
-        while depth and i < len(text): depth += {"{": 1, "}": -1}.get(text[i], 0); i += 1
-        body = re.sub(r'"[^"]*"|\([^()]*\)', "", text[m.end():i - 1])
+        depth, start = 1, m.end()
+        parts = []
+        for i in range(start, len(text)):
+            if text[i] not in "{}": continue
+            if depth == 1: parts.append(text[start:i])
+            depth += 1 if text[i] == "{" else -1
+            if depth == 0: break
+            if depth == 1: start = i + 1
+        else:
+            if depth == 1: parts.append(text[start:])
+        body = re.sub(r'"[^"]*"|\([^()]*\)', "", " ".join(parts))
         types.setdefault(m[2], (re.findall(r"(?<![\w:.@])([A-Za-z_]\w*)\s*\??\s*(?::(?!:)|<-)", body), re.findall(r"@key\s+([A-Za-z_]\w*)", body)))
     if name and name not in types: raise ValueError(f"no type '{name}' (found: {', '.join(types) or 'none'})")
     pick = [name] if name else [t for t in types if _norm(t) == _norm(model_id)] or (list(types) if len(types) == 1 else [])
