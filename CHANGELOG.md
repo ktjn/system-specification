@@ -6,6 +6,8 @@ Every entry ends with `Migrate:` — what an adopting project must do to upgrade
 
 ## Unreleased
 
+## 0.18.0
+
 - Fixed: `--check-drift` ignores nested Modelable blocks such as `constraint` and `reserved protobuf` when collecting `.mdl` fields (#340). Migrate: none
 
 - Changed: Modelable contract guidance requires independent compatibility and publication evidence. Verification guidance covers formal proof bounds, concrete trust-boundary checks, cross-runtime serialization, directional compatibility and classified lineage. Migrate: review affected gate evidence against the updated guidance.
