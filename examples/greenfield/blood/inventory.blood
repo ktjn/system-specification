@@ -1,0 +1,52 @@
+/// `reserve-inventory@1.0`: see spec.yaml.
+namespace reserve_inventory
+
+/// `failure_modes`: `fails` makes callers handle each one.
+@derive(Copy, Show, Eq, Ord, Hash)
+pub enum ReserveError { InvalidQuantity, ProductNotFound, InsufficientInventory }
+
+pub struct Reservation { pub product: str, pub qty: u64 }
+
+pub struct Inventory { priv stock: Map<str, u64>, priv reservations: Map<str, Reservation> }
+
+pub fn Inventory.new() -> Inventory {
+    Inventory { stock: Map.new<str, u64>(), reservations: Map.new<str, Reservation>() }
+}
+
+pub fn Inventory.add_product(mut inv: Inventory, product: str, qty: u64) {
+    inv.stock.insert(product.clone(), qty)
+}
+
+pub fn Inventory.available(inv: Inventory, product: str) -> Option<u64> { inv.stock.lookup(product) }
+
+pub fn Inventory.has_reservation(inv: Inventory, key: str) -> bool { inv.reservations.contains(key) }
+
+/// `stock_decremented`, checked at run time.
+priv fn take(stock: u64, qty: u64) -> u64
+    requires qty > 0
+    requires qty <= stock
+    ensures { left => left + qty == stock }
+{
+    stock - qty
+}
+
+/// Reserves stock once per idempotency `key`; a repeated key returns the first reservation.
+pub fn Inventory.reserve(mut inv: Inventory, key: str, product: str, qty: u64) -> Reservation fails { ReserveError } {
+    if inv.reservations.lookup(key) is .Some(existing) { return existing }
+    if qty == 0 { fail .InvalidQuantity }
+    let stock = inv.stock.lookup(product) ?? { fail .ProductNotFound }
+    if qty > stock { fail .InsufficientInventory }
+    let made = Reservation { product: product.clone(), qty }
+    inv.stock.insert(product.clone(), take(stock, qty))
+    inv.reservations.insert(key.clone(), made.clone())
+    made
+}
+
+/// `interface.errors`: the match must stay exhaustive.
+pub fn ReserveError.http_status(e: ReserveError) -> u64 {
+    match e {
+        .InvalidQuantity => 422
+        .ProductNotFound => 404
+        .InsufficientInventory => 409
+    }
+}
