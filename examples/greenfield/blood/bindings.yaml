@@ -1,0 +1,6 @@
+# JUnit test ID to requirement, for --check-report --test-map
+conformance_tests.blood::reserve_inventory.every contract transition matches the implementation: req-reserve-contract@1.0
+conformance_tests.blood::reserve_inventory.failure modes map to the declared status codes: req-reserve-contract@1.0
+concurrency_tests.blood::reserve_inventory.atomic reservations never oversell in any interleaving: req-reserve-conc@1.0
+concurrency_tests.blood::reserve_inventory.the model rejects check-then-act: req-reserve-conc@1.0
+concurrency_tests.blood::reserve_inventory.parallel callers reserve exactly the stock: req-reserve-conc@1.0

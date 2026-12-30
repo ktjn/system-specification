@@ -1,0 +1,121 @@
+/// Concurrency: a model of two interleaved clients, and real threads sharing one locked `Inventory`.
+namespace reserve_inventory
+
+@derive(Copy, Eq, Ord, Hash)
+priv enum Client { Idle, Checked { key: u64 }, Done }
+
+@derive(Copy, Eq, Ord, Hash)
+priv struct World { priv stock: i64, priv k0: bool, priv k1: bool, priv c0: Client, priv c1: Client }
+
+@derive(Copy, Eq, Ord, Hash)
+priv enum Step { Request { client: u64, key: u64 }, Commit { client: u64 } }
+
+/// `atomic: false` splits the check from the update: the design the lock rules out.
+@derive(Copy)
+priv struct TwoClients { priv atomic: bool }
+
+priv const INITIAL: i64 = 3
+priv const QTY: i64 = 2
+
+priv fn client(w: World, c: u64) -> Client { if c == 0 { w.c0 } else { w.c1 } }
+
+priv fn reserved(w: World, key: u64) -> bool { if key == 0 { w.k0 } else { w.k1 } }
+
+priv fn moved(w: World, c: u64, to: Client) -> World {
+    let n = w
+    if c == 0 { n.c0 = to } else { n.c1 = to }
+    n
+}
+
+priv fn committed(w: World, c: u64, key: u64) -> World {
+    let n = moved(w, c, .Done)
+    n.stock = w.stock - QTY
+    if key == 0 { n.k0 = true } else { n.k1 = true }
+    n
+}
+
+impl verify.Model<World, Step> for TwoClients {
+    fn init(_m: Self, mut out: Vec<World>) {
+        out.push(World { stock: INITIAL, k0: false, k1: false, c0: .Idle, c1: .Idle })
+    }
+
+    fn actions(_m: Self, w: World, mut out: Vec<Step>) {
+        for c in 0..2u64 {
+            match client(w, c) {
+                .Idle => { for key in 0..2u64 { out.push(.Request { client: c, key }) } }
+                .Checked { .. } => out.push(.Commit { client: c })
+                .Done => {}
+            }
+        }
+    }
+
+    fn step(m: Self, w: World, s: Step) -> Option<World> {
+        match s {
+            .Request { client: c, key } => {
+                if client(w, c) != .Idle { return .None }
+                if reserved(w, key) || w.stock < QTY { return .Some(moved(w, c, .Done)) }
+                if m.atomic { .Some(committed(w, c, key)) } else { .Some(moved(w, c, .Checked { key })) }
+            }
+            .Commit { client: c } => match client(w, c) {
+                .Checked { key } => .Some(committed(w, c, key))
+                _ => .None
+            }
+        }
+    }
+
+    fn check(_m: Self, w: World, mut out: Vec<verify.FailureId>) {
+        if w.stock < 0 { out.push(verify.FailureId.invariant("state", .Custom("stock_never_negative"))) }
+        let held = (if w.k0 { QTY } else { 0i64 }) + (if w.k1 { QTY } else { 0i64 })
+        if w.stock + held != INITIAL { out.push(verify.FailureId.invariant("state", .Custom("stock_conserved"))) }
+    }
+}
+
+impl verify.Named<Step> for TwoClients {
+    fn action_name(_m: Self, s: Step) -> str {
+        match s { .Request { client: c, key } => "request(c${c},k${key})", .Commit { client: c } => "commit(c${c})" }
+    }
+}
+
+test "atomic reservations never oversell in any interleaving" {
+    let proof = verify.spec<TwoClients, World, Step>(TwoClients { atomic: true })
+        .try_explore(.{ name: "two_clients", deadlock: false }).verdict
+    let _ = dbg(match proof {
+        .Proved { stats: .Graph { states, edges, .. } } => "two_clients atomic proved states=${states} edges=${edges}"
+        _ => "two_clients atomic NOT proved"
+    })
+    proof.assert_proved()
+}
+
+test "the model rejects check-then-act" {
+    let m = TwoClients { atomic: false }
+    let proof = verify.spec<TwoClients, World, Step>(m).try_explore(.{ name: "two_clients", deadlock: false }).verdict
+    let _ = dbg(match proof {
+        .Violated { witness: .Trace { steps, .. }, .. } => {
+            let o = "two_clients split violated"
+            for s in steps { o.push(" "); o.push(verify.Named.action_name(m, s)) }
+            o
+        }
+        _ => "two_clients split NOT violated"
+    })
+    verify.breaks("check_then_act", proof, .{}).assert_caught()
+}
+
+test "parallel callers reserve exactly the stock" {
+    provide { std.tasks.PoolTasks } {
+        let inv = Inventory.new()
+        inv.add_product("a", 100)
+        let shared = std.sync.Mutex.new(move inv)
+        // 400 calls, 200 keys: each key is sent twice, and only 100 can succeed.
+        let calls: Vec<u64> = []
+        for i in 0..400u64 { calls.push(i) }
+        let won = std.tasks.par_map(calls) { i =>
+            shared.with { mut v => (try v.reserve("k${i % 200}", "a", 1)) is .Ok(_) }
+        }
+        let inv = std.sync.Mutex.into_inner(move shared)
+        let keys = 0u64
+        for k in 0..200u64 { if inv.has_reservation("k${k}") { keys = keys + 1 } }
+        assert won.len() == 400
+        assert keys == 100
+        assert (inv.available("a") ?? 1) == 0
+    }
+}

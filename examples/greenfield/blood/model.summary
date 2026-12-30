@@ -1,0 +1,3 @@
+contract conform proved states=24 edges=120
+two_clients atomic proved states=7 edges=12
+two_clients split violated request(c0,k0) request(c1,k0) commit(c0) commit(c1)

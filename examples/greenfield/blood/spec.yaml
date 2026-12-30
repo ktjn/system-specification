@@ -1,0 +1,89 @@
+# yaml-language-server: $schema=../../../reference-implementation/schema.json
+system:
+  id: blood-inventory-pilot
+  version: "1.0"
+  status: specified
+  layers: [domain]
+  verification_categories: [contract, concurrency]
+
+capabilities:
+  - id: reserve-inventory
+    version: "1.0"
+    status: specified
+    description: Reserve stock once per idempotency key in an in-memory inventory.
+    preconditions: [product_exists, quantity_positive]
+    postconditions: [reservation_created, stock_decremented]
+    invariants: [stock_never_negative]
+    failure_modes: [insufficient_inventory, product_not_found, invalid_quantity]
+    interface: { operation: Inventory.reserve, mode: sync, idempotent: true, auth: in-process, errors: { insufficient_inventory: 409, product_not_found: 404, invalid_quantity: 422 } }
+
+components:
+  - id: inventory
+    version: "1.0"
+    status: specified
+    layer: domain
+    provides: [reserve-inventory]
+    source_paths: [inventory.blood]
+    test_paths: [conformance_tests.blood, concurrency_tests.blood]
+    formal_assessment:
+      applies: true
+      indicators: [concurrency]
+      evidence: [ev-reserve-model]
+
+requirements:
+  - id: req-reserve-contract
+    version: "1.0"
+    status: verified
+    category: contract
+    target: reserve-inventory
+    criteria:
+      - a successful reservation decrements stock by its quantity
+      - each failure mode is returned for its condition and leaves stock and reservations unchanged
+      - a repeated request with the same key returns the first reservation and leaves stock unchanged
+      - failure modes map to the declared status codes
+  - id: req-reserve-conc
+    version: "1.0"
+    status: verified
+    category: concurrency
+    target: reserve-inventory
+    criteria: [stock never negative under concurrent reservations]
+
+evidence:
+  - id: ev-reserve-model
+    requirement_id: req-reserve-conc
+    requirement_version: "1.0"
+    method: model-check
+    bounds: { clients: 2, keys: 2, requests_per_client: 1, stock: 3, quantity: 2 }
+    passed: true
+    provenance: concurrency_tests.blood::TwoClients
+    timestamp: 2026-12-30
+    verifier: Blood 0.0.28 pkg/verify
+    artifacts:
+      concurrency_tests.blood: 269663578970c6b277b2ee0dd62ea14859edc8a27baf5ac793e59928efd62d5e
+      package.lock: 5573991925a0506124a877e5dace3c18a1bb8c105e080d76eeb5ebbb102abae3
+      model.summary: 3373c0a1f585e998c202f742554303577ac7fca107994cb7c90e4f2143222cb8
+  - id: ev-reserve-parallel
+    requirement_id: req-reserve-conc
+    requirement_version: "1.0"
+    method: test
+    passed: true
+    provenance: concurrency_tests.blood::reserve_inventory.parallel callers reserve exactly the stock
+    timestamp: 2026-12-30
+    verifier: Blood 0.0.28
+    artifacts:
+      inventory.blood: d7fa4ee7b2bbd2ccc98f5eb72c71ba022462e6c28ae55cef31f74331f83f7857
+      concurrency_tests.blood: 269663578970c6b277b2ee0dd62ea14859edc8a27baf5ac793e59928efd62d5e
+      package.lock: 5573991925a0506124a877e5dace3c18a1bb8c105e080d76eeb5ebbb102abae3
+  - id: ev-reserve-conformance
+    requirement_id: req-reserve-contract
+    requirement_version: "1.0"
+    method: test
+    passed: true
+    provenance: conformance_tests.blood
+    timestamp: 2026-12-30
+    verifier: Blood 0.0.28 pkg/verify
+    artifacts:
+      inventory.blood: d7fa4ee7b2bbd2ccc98f5eb72c71ba022462e6c28ae55cef31f74331f83f7857
+      conformance_tests.blood: e1070ad4909f8c5a9d70406ef5d45d4f0895a878184b2c9e5eef08ad6fcf8939
+      package.lock: 5573991925a0506124a877e5dace3c18a1bb8c105e080d76eeb5ebbb102abae3
+      model.summary: 3373c0a1f585e998c202f742554303577ac7fca107994cb7c90e4f2143222cb8

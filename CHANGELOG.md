@@ -6,6 +6,8 @@ Every entry ends with `Migrate:` — what an adopting project must do to upgrade
 
 ## Unreleased
 
+- Added: `examples/greenfield/blood`: optional pilot implementing `reserve-inventory` in Blood 0.0.28, with model conformance, an interleaving model check, planted defects and JUnit evidence. Migrate: none
+
 ## 0.18.0
 
 - Fixed: `--check-drift` ignores nested Modelable blocks such as `constraint` and `reserved protobuf` when collecting `.mdl` fields (#340). Migrate: none

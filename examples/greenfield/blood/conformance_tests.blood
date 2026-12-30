@@ -1,0 +1,120 @@
+/// Sequential contract: every reachable model transition is replayed against the real `Inventory`.
+namespace reserve_inventory
+
+@derive(Copy, Eq, Ord, Hash)
+priv enum Outcome { Start, Reserved { qty: u64 }, Rejected { error: ReserveError } }
+
+@derive(Copy, Eq, Ord, Hash)
+priv struct Shop { priv a: u64, priv b: u64, priv k0: bool, priv k1: bool, priv k2: bool, priv last: Outcome }
+
+/// Requests: two compete for `a`, one takes the last `b`, and one per rejection.
+@derive(Copy, Eq, Ord, Hash)
+priv enum Req { A0, A1, B2, Zero, Unknown }
+
+@derive(Copy)
+priv struct Contract {}
+
+priv const STOCK_A: u64 = 3
+priv const STOCK_B: u64 = 1
+
+impl verify.Model<Shop, Req> for Contract {
+    fn init(_m: Self, mut out: Vec<Shop>) {
+        out.push(Shop { a: STOCK_A, b: STOCK_B, k0: false, k1: false, k2: false, last: .Start })
+    }
+
+    fn actions(_m: Self, _s: Shop, mut out: Vec<Req>) {
+        out.push(.A0)
+        out.push(.A1)
+        out.push(.B2)
+        out.push(.Zero)
+        out.push(.Unknown)
+    }
+
+    fn step(_m: Self, s: Shop, r: Req) -> Option<Shop> {
+        let n = s
+        match r {
+            .A0 => {
+                if s.k0 { n.last = .Reserved { qty: 2 } }
+                else if s.a >= 2 { n.a = s.a - 2; n.k0 = true; n.last = .Reserved { qty: 2 } }
+                else { n.last = .Rejected { error: .InsufficientInventory } }
+            }
+            .A1 => {
+                if s.k1 { n.last = .Reserved { qty: 3 } }
+                else if s.a >= 3 { n.a = s.a - 3; n.k1 = true; n.last = .Reserved { qty: 3 } }
+                else { n.last = .Rejected { error: .InsufficientInventory } }
+            }
+            .B2 => {
+                if !s.k2 { n.b = s.b - 1; n.k2 = true }
+                n.last = .Reserved { qty: 1 }
+            }
+            .Zero => n.last = .Rejected { error: .InvalidQuantity }
+            .Unknown => n.last = .Rejected { error: .ProductNotFound }
+        }
+        .Some(n)
+    }
+}
+
+impl verify.Named<Req> for Contract {
+    fn action_name(_m: Self, r: Req) -> str {
+        match r { .A0 => "a0", .A1 => "a1", .B2 => "b2", .Zero => "zero", .Unknown => "unknown" }
+    }
+}
+
+priv struct Subject { priv inv: Inventory, priv last: Outcome }
+
+priv fn stocked() -> Inventory {
+    let inv = Inventory.new()
+    inv.add_product("a", STOCK_A)
+    inv.add_product("b", STOCK_B)
+    inv
+}
+
+impl verify.Sut<Shop, Req> for Subject {
+    fn reset(mut sut: Self) {
+        sut.inv = stocked()
+        sut.last = .Start
+    }
+
+    fn observe(sut: Self) -> Shop {
+        Shop {
+            a: sut.inv.available("a") ?? 0
+            b: sut.inv.available("b") ?? 0
+            k0: sut.inv.has_reservation("k0")
+            k1: sut.inv.has_reservation("k1")
+            k2: sut.inv.has_reservation("k2")
+            last: sut.last
+        }
+    }
+
+    fn apply(mut sut: Self, r: Req) fails { verify.Refused } {
+        let (key, product, qty) = match r {
+            .A0 => ("k0", "a", 2u64)
+            .A1 => ("k1", "a", 3u64)
+            .B2 => ("k2", "b", 1u64)
+            .Zero => ("k3", "a", 0u64)
+            .Unknown => ("k4", "nope", 1u64)
+        }
+        sut.last = match try sut.inv.reserve(key, product, qty) {
+            .Ok(made) => { assert made.product == product; .Reserved { qty: made.qty } }
+            .Err(e) => .Rejected { error: e }
+        }
+    }
+}
+
+test "every contract transition matches the implementation" {
+    let sp = verify.spec<Contract, Shop, Req>(Contract {})
+    let space = sp.explore(.{ name: "contract", deadlock: false })
+    let sut = Subject { inv: stocked(), last: .Start }
+    let proof = sp.try_conform(space, mut sut, .{ name: "contract" })
+    let _ = dbg(match proof {
+        .Proved { stats: .Graph { states, edges, .. } } => "contract conform proved states=${states} edges=${edges}"
+        _ => "contract conform NOT proved"
+    })
+    proof.assert_proved()
+}
+
+test "failure modes map to the declared status codes" {
+    assert ReserveError.InvalidQuantity.http_status() == 422
+    assert ReserveError.ProductNotFound.http_status() == 404
+    assert ReserveError.InsufficientInventory.http_status() == 409
+}
